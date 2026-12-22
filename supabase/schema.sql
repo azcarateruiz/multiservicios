@@ -57,6 +57,45 @@ create policy docs_delete on public.docs for delete using (
   or public.is_admin()
 );
 
+-- Contacto de la otra parte: solo si el cliente asignó el trabajo a la empresa y ella lo aceptó.
+create or replace function public.puede_ver_contacto(otro text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+    from public.docs t
+    cross join lateral jsonb_each(case when jsonb_typeof(t.data -> 'items') = 'object' then t.data -> 'items' else '{}'::jsonb end) j
+    join public.docs p on p.col = 'postulaciones' and p.id = j.value ->> 'asignado'
+    where t.col = 'trabajos'
+      and j.value ->> 'estado' = 'asignado'
+      and p.data -> 'items' -> (t.id || '~' || j.key) ->> 'aceptado' = 'true'
+      and ((t.id = auth.uid()::text and p.id = otro)      -- soy el cliente, veo a la empresa
+        or (t.id = otro and p.id = auth.uid()::text))     -- soy la empresa, veo al cliente
+  );
+$$;
+revoke execute on function public.puede_ver_contacto(text) from public, anon;
+grant execute on function public.puede_ver_contacto(text) to authenticated;
+drop policy if exists docs_read_contacto on public.docs;
+create policy docs_read_contacto on public.docs for select to authenticated using (
+  col = 'contactos' and public.puede_ver_contacto(id)
+);
+
+-- Candado extra: trabajos y postulaciones son públicos, así que nunca guardan contactos,
+-- aunque una versión vieja de la página los mande.
+create or replace function public.quita_contactos() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.col in ('trabajos', 'postulaciones') and jsonb_typeof(new.data -> 'items') = 'object' then
+    new.data := jsonb_set(new.data, '{items}', (
+      select coalesce(jsonb_object_agg(key, case when jsonb_typeof(value) = 'object'
+        then value - 'contactoCliente' - 'contacto' else value end), '{}'::jsonb)
+      from jsonb_each(new.data -> 'items')));
+  end if;
+  return new;
+end $$;
+drop trigger if exists quita_contactos on public.docs;
+create trigger quita_contactos before insert or update on public.docs
+  for each row execute function public.quita_contactos();
+
 -- Avisos en vivo (Realtime) para que las listas se actualicen solas.
 do $$ begin
   alter publication supabase_realtime add table public.docs;

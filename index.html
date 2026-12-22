@@ -130,6 +130,14 @@ nav.tabs a[aria-current=page]{color:var(--brand);background:var(--brand-soft)}
 .gig:hover .ttl{text-decoration:underline}
 .gig .tags{gap:6px}
 .gig .meta{font-size:var(--t-sm)}
+.prods{font-size:var(--t-sm)}
+.prods summary{cursor:pointer;font-weight:700;color:var(--brand);padding:var(--s1) 0}
+.prods h4{font-size:14px;margin:var(--s3) 0 var(--s1)}
+.prods h4 small{color:var(--ink-3);font-weight:600}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:var(--s2)}
+.plist li{border-top:1px solid var(--line);padding-top:var(--s2)}
+.plist .note{display:block}
+.plist .tag{font-size:11px;padding:1px 7px}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);border-top:1px solid var(--line);padding-top:var(--s3);margin-top:auto}
 .foot .lock{border:0;padding:0;margin:0}
 .price{font-weight:700;font-size:16px;white-space:nowrap}
@@ -533,7 +541,7 @@ const LOCK='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width=
 const SEAL='<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#00463c"/><circle cx="60" cy="60" r="44" fill="none" stroke="#c8ef8a" stroke-width="2" stroke-dasharray="4 5"/><path d="M38 62l15 15 30-32" fill="none" stroke="#c8ef8a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 let db=null,user=null,assets=null,uid=null,isAdmin=false,ready=false;
-let me=null,myCon=null,perfiles={},vers={},cats={},trab={},posts={},ints={},cons={},sel=null,fCat='',onlyMine=true,openPost='';
+let me=null,myCon=null,perfiles={},vers={},cats={},trab={},posts={},ints={},cons={},ctos={},sel=null,fCat='',onlyMine=true,openPost='';
 const blank=()=>({emp:{},con:{},cob:{munis:[],dias:['Lun','Mar','Mié','Jue','Vie','Sáb']},srv:{},port:{fotos:[]},plan:{tipo:'mensual'},ok:{}});
 let S=blank(),step=0,C={},editLoaded=false;
 const LS='ms-alta-borrador2';
@@ -545,10 +553,32 @@ const SEED_FECHA='2026-12-09T12:00:00.000Z';
 const SEED_CATS=Object.fromEntries([
  ['jardineria','Jardinería'],['impermeabilizacion','Impermeabilización'],['diseno-arquitectonico','Diseño arquitectónico'],
  ['construccion-de-obra','Construcción de obra'],['electricidad','Electricidad'],['plomeria','Plomería'],['albanileria','Albañilería'],
- ['remodelaciones','Remodelaciones'],['aire-acondicionado','Aire acondicionado']
+ ['remodelaciones','Remodelaciones'],['aire-acondicionado','Aire acondicionado'],['puertas-de-seguridad','Puertas de seguridad']
 ].map(([id,nombre])=>[id,{nombre,creado:SEED_FECHA,por:'precarga'}]));
 const seedProv=(nombre,desc,srv)=>({rol:'proveedor',emp:{nombre,desc},cob:{munis:[],dias:[]},srv,servicios:Object.keys(srv),port:{fotos:[]},plan:{tipo:'mensual'},creado:SEED_FECHA,actualizado:SEED_FECHA,precarga:true});
 const sv=(id,detalle)=>[id,{nombre:SEED_CATS[id].nombre,detalle}];
+/* Catálogo de Shubi design (distribuidor Hoss), tomado del catálogo de distribuidores de Hoss Smart Systems */
+const SHUBI_PRODS=(()=>{
+ const STD='Puertas estándar',FIJO='Puertas con fijo',DOB='Puertas dobles',N='Nuevo modelo',E='Edición especial';
+ const pu=(modelo,linea,grosor,cerr,bis,chapa,medidas,tags=[],refz=true)=>({modelo,linea,
+  nombre:(linea===STD?'Puerta estándar ':linea===FIJO?'Puerta con fijo ':'Puerta doble ')+modelo,
+  specs:[`Grosor ${grosor} cm`,`${cerr}${refz?' reforzados':''}`,`${bis} bisagras de seguridad`,chapa,`Medidas ${medidas}`].filter(Boolean),tags});
+ const C13='13 cerrojos cuadrados',R13='13 cerrojos redondos',C11='11 cerrojos cuadrados',CR='Chapa reforzada',LED='Chapa de seguridad con luz LED';
+ const A='95 × 209 cm',B='95 × 210 cm',C='95 × 204 cm';
+ return [
+  pu('6001',STD,5,C13,4,CR,A,[N,E]),pu('7001',STD,5,C13,4,CR,A,[N,E]),pu('6017',STD,5,C13,4,CR,A,[N]),
+  pu('7004',STD,5,C13,4,CR+' (acepta chapa digital con Bluetooth)',A,[N,E]),pu('7006',STD,5,C13,4,CR,A,[N]),
+  pu('08',STD,5,C11,3,'Chapa de seguridad sin luz LED',C,[],false),pu('34',STD,5,C11,3,'Chapa de seguridad sin luz LED',C,[],false),
+  pu('09',STD,5,C13,4,LED,'90 × 204 cm o 95 × 210 cm'),pu('90B',STD,5,C13,4,LED,B),pu('13',STD,5,C13,4,LED,C),
+  pu('80A',STD,5,C13,4,LED,B),pu('80B',STD,5,C13,4,LED,B),pu('10B',STD,5,C13,4,LED,B),pu('16A',STD,5,C13,4,LED,B),pu('16B',STD,5,C13,4,LED,B),
+  pu('07',STD,7,R13,4,LED,B),pu('604',STD,7,R13,4,LED,B),pu('6019',STD,7,R13,4,'',A,[N]),
+  pu('6017F',FIJO,5,C13,4,CR,'120 × 209 cm',[N]),pu('7001F',FIJO,5,C13,4,CR,'120 × 209 cm',[N]),
+  pu('13F',FIJO,5,C13,4,LED,'120 × 204 cm'),pu('09F',FIJO,5,C13,4,LED,'120 × 210 cm'),pu('10F',FIJO,5,C13,4,LED,'120 × 210 cm'),pu('07F',FIJO,7,R13,4,LED,'120 × 210 cm'),
+  pu('13D',DOB,5,C13,4,LED,'170 × 210 cm'),pu('7004D',DOB,5,C13,4,CR+' (acepta chapa digital con Bluetooth)','170 × 209 cm'),
+  {modelo:'CD',linea:'Chapas digitales',nombre:'Chapa digital',specs:['Abre con huella dactilar, tarjeta, llave o clave numérica','Se vende por separado'],tags:[]},
+  {modelo:'CDB',linea:'Chapas digitales',nombre:'Chapa digital con Bluetooth',specs:['Se controla desde una aplicación en el celular','Huella dactilar, tarjeta, llave o clave numérica','Disponible en los nuevos modelos, como 7004 y 7004D'],tags:[N]}
+ ];
+})();
 const SEED_P={
  'precarga-ecop':seedProv('Ecop','Jardinería, impermeabilización con productos naturales y biodegradables, diseño arquitectónico, realización de obra, mantenimiento doméstico y remodelaciones.',Object.fromEntries([
   sv('jardineria','Mantenimiento, limpieza, diseño y montado de jardines'),
@@ -560,7 +590,10 @@ const SEED_P={
   sv('albanileria','Mantenimiento doméstico de albañilería'),
   sv('remodelaciones','Remodelaciones')])),
  'precarga-control-integral-de-obra':seedProv('Control integral de obra','Empresa especializada en instalación, mantenimiento y diseño de sistemas de aire acondicionado doméstico e industrial.',Object.fromEntries([
-  sv('aire-acondicionado','Instalación, mantenimiento y diseño de sistemas de aire acondicionado doméstico e industrial')]))
+  sv('aire-acondicionado','Instalación, mantenimiento y diseño de sistemas de aire acondicionado doméstico e industrial')])),
+ 'precarga-shubi-design':Object.assign(seedProv('Shubi design','Distribuidor de puertas de seguridad Hoss: puertas estándar, con fijo y dobles, y chapas digitales.',Object.fromEntries([
+  sv('puertas-de-seguridad','Puertas de seguridad estándar, con fijo y dobles, con marco de seguridad y lámina de acero; chapas digitales')])),
+  {prods:SHUBI_PRODS,prodsNota:'Catálogo de distribuidores Hoss. Todas las puertas incluyen marco de seguridad, recubrimiento de lámina de acero, mirilla, guardapolvo, moldura exterior y 5 llaves originales. Los colores de las puertas pueden variar; las medidas consideran el marco.'})
 };
 
 /* ---------- íconos de oficio (línea, 24px) ---------- */
@@ -577,13 +610,14 @@ const IC={
  limpi:'<path d="M11 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/>',
  herrer:'<path d="M3 21l9.5-9.5"/><path d="M13 4l7 7-3 3-7-7z"/>',
  pint:'<path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-3 0-5 2-5 5 0 1.5-1 2.5-2 3 4 1 9 0 9-4"/>',
+ puerta:'<rect x="5" y="2.5" width="14" height="19" rx="1"/><path d="M2.5 21.5h19"/><circle cx="15.5" cy="12" r="1"/><path d="M9 6.5h6M9 17h6"/>',
  otro:'<rect x="3" y="8" width="18" height="12" rx="1.5"/><path d="M9 8V5h6v3M3 13h18M11 12v2h2v-2"/>'};
 const icKey=s=>{const k=slug(String(s||'')+' '+(cats[s]?.nombre||SEED_CATS[s]?.nombre||''));
- for(const [re,id] of [[/aire|clima|refriger/,'aire'],[/imperme/,'imperme'],[/jardin|paisaj|pasto/,'jardin'],[/arquitect|diseno|plano/,'arquitect'],[/remodel|acabad/,'remodel'],[/electric/,'electric'],[/plomer|fontaner|hidraul/,'plomer'],[/alban/,'alban'],[/obra|constru/,'obra'],[/limpi|aseo/,'limpi'],[/herrer|solda/,'herrer'],[/pint/,'pint']])if(re.test(k))return id;return 'otro'};
+ for(const [re,id] of [[/puerta|cerradur|chapa/,'puerta'],[/aire|clima|refriger/,'aire'],[/imperme/,'imperme'],[/jardin|paisaj|pasto/,'jardin'],[/arquitect|diseno|plano/,'arquitect'],[/remodel|acabad/,'remodel'],[/electric/,'electric'],[/plomer|fontaner|hidraul/,'plomer'],[/alban/,'alban'],[/obra|constru/,'obra'],[/limpi|aseo/,'limpi'],[/herrer|solda/,'herrer'],[/pint/,'pint']])if(re.test(k))return id;return 'otro'};
 const icon=s=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[icKey(s)]}</svg>`;
-const TONO={aire:1,imperme:2,jardin:3,arquitect:4,remodel:5,electric:6,plomer:2,alban:5,obra:4,limpi:1,herrer:6,pint:3,otro:0};
+const TONO={aire:1,imperme:2,jardin:3,arquitect:4,remodel:5,electric:6,plomer:2,alban:5,obra:4,limpi:1,herrer:6,pint:3,puerta:6,otro:0};
 perfiles={...SEED_P};cats={...SEED_CATS};
-const foto=s=>{const u=typeof FOTO==='object'&&FOTO[icKey(s)];return icon(s)+(u?`<img class="pic" src="${u}" alt="" loading="lazy" onerror="this.remove()">`:'')};
+const foto=s=>{const u=typeof FOTO==='object'&&(FOTO[icKey(s)]||(icKey(s)==='puerta'&&FOTO.herrer));return icon(s)+(u?`<img class="pic" src="${u}" alt="" loading="lazy" onerror="this.remove()">`:'')};
 const iniciales=n=>String(n||'?').split(/\s+/).filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('').toUpperCase()||String(n||'?')[0].toUpperCase();
 try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&d.emp)S=Object.assign(blank(),d)}catch(e){}
 const saveDraft=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
@@ -606,8 +640,15 @@ function provCard(p){
  ${p.emp?.desc?`<p class="ttl">${esc(p.emp.desc)}</p>`:''}
  <div class="tags">${sv.slice(0,3).map(s=>`<span class="tag">${icon(s)}${esc(catName(s))}</span>`).join('')}${sv.length>3?`<span class="tag more" title="${esc(sv.slice(3).map(catName).join(', '))}">+${sv.length-3} más</span>`:''}</div>
  <div class="meta">${donde}${p.emp?.anio?' · desde '+esc(p.emp.anio):''}</div>
+ ${prodsBox(p)}
  <div class="foot"><span class="lock">${LOCK} Contacto al asignar</span><span class="price">${min?`<small>Desde</small> ${money(min)}`:'<small>Precio</small> a cotizar'}</span></div></article>`;
 }
+/* catálogo de productos de un proveedor (p.prods), agrupado por línea */
+function prodList(p){
+ const l=p.prods||[];if(!l.length)return '';const g={};l.forEach(x=>(g[x.linea||'Productos']??=[]).push(x));
+ return `${p.prodsNota?`<p class="note">${esc(p.prodsNota)}</p>`:''}${Object.entries(g).map(([ln,xs])=>`<h4>${esc(ln)} <small>${xs.length}</small></h4><ul class="plist">${xs.map(x=>`<li><b>${esc(x.nombre)}</b>${(x.tags||[]).map(t=>` <span class="tag">${esc(t)}</span>`).join('')}<span class="note">${esc((x.specs||[]).join(' · '))}</span>${x.incluye?`<span class="note">Incluye: ${esc(x.incluye)}</span>`:''}</li>`).join('')}</ul>`).join('')}`;
+}
+const prodsBox=p=>(p.prods||[]).length?`<details class="prods"><summary>Catálogo · ${p.prods.length} productos</summary>${prodList(p)}</details>`:'';
 const condBlock=(t,arr)=>`<div class="sec"><h2>${t}</h2><div class="cond">${arr.map(c=>`<div><b>${c[0]}</b>${c[1]}</div>`).join('')}</div></div>`;
 function svcButtons(){
  if(!Object.keys(cats).length)return '';
@@ -632,6 +673,7 @@ function offerings(){
  <div class="cover t${TONO[icKey(s)]}">${foto(s)}</div>
  <h3>${esc(x.nombre||catName(s))}</h3>
  ${x.detalle?`<p class="ttl">${esc(x.detalle)}</p>`:''}
+ ${(p.prods||[]).length?`<div class="meta">Catálogo de ${p.prods.length} productos</div>`:''}
  <div class="seller hid" aria-label="Empresa visible solo para miembros"><span class="av" aria-hidden="true">?</span><div><span class="bar" style="width:9em"></span><span class="bar" style="width:6em"></span></div>${p.st==='verificado'?`<span class="pill s-verificado">Verificado</span>`:''}</div>
  <div class="foot"><span class="lock">${LOCK} Empresa, zona y precio para miembros</span><a class="b pri sm" href="#alta-proveedor">Ver detalles</a></div></article>`).join('')}</div>`;
 }
@@ -662,11 +704,19 @@ function renderProv(){
  }
  $('#provHome').innerHTML=out;
 }
+/* El contacto de la otra parte vive solo en contactos/<id>; la base lo entrega únicamente
+   cuando el trabajo está asignado y aceptado. Nunca se copia a trabajos ni a postulaciones. */
+function ctoBox(t,id){
+ if(!(id in ctos)){ctos[id]=undefined;db.doc('contactos/'+id).onSnapshot(s=>{ctos[id]=s.exists?s.data():null;rer()},()=>{ctos[id]=null;rer()})}
+ const k=ctos[id];
+ if(!k)return `<div class="note">${k===null?'No se pudo cargar el contacto. Recarga la página.':'Cargando contacto…'}</div>`;
+ return `<div class="reveal"><b>${t}</b><br>${esc(k.nombre)}<br>Tel. ${esc(k.tel)}${k.wa?' · WhatsApp '+esc(k.wa):''}<br>${esc(k.correo)}${k.dom?'<br>'+esc(k.dom):''}</div>`;
+}
 function jobCardP(j){
- const p=posts[uid]?.items?.[j.key],cli=perfiles[j.cli],n=postsFor(j.key).length,cc=j.contactoCliente||{};
+ const p=posts[uid]?.items?.[j.key],cli=perfiles[j.cli],n=postsFor(j.key).length;
  let act='';
  if(j.asignado===uid){
-  act=p?.aceptado?`<div class="reveal"><b>Contacto del cliente</b><br>${esc(cc.nombre)}<br>Tel. ${esc(cc.tel)}<br>${esc(cc.correo)}${cc.dom?'<br>'+esc(cc.dom):''}</div>`
+  act=p?.aceptado?ctoBox('Contacto del cliente',j.cli)
    :`<div class="reveal">El cliente te asignó este trabajo. Al aceptarlo, ambos ven los datos de contacto.</div><button class="b co sm" data-acc="${esc(j.key)}">Aceptar trabajo</button>`;
  }else if(p)act=`<div class="note">Te postulaste el ${fmtD(p.fecha)}${p.precio?' · propuesta '+money(p.precio):''}.</div>`;
  else if(openPost===j.key)act=`<div class="grid" style="gap:10px"><label class="f">Precio estimado (MXN)<input type="number" min="0" id="pPrecio" inputmode="numeric"></label><label class="f">Tiempo estimado<input type="text" id="pTiempo" placeholder="Ej. 3 días"></label><label class="f full">Mensaje para el cliente<textarea id="pMsg" maxlength="400"></textarea></label></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b pri sm" data-send="${esc(j.key)}">Enviar propuesta</button><button class="b sm" data-cancelp="1">Cancelar</button></div>`;
@@ -703,8 +753,8 @@ function renderCli(){
 function jobCardC(j){
  const ps=postsFor(j.key);let body='';
  if(j.estado==='asignado'){
-  const p=perfiles[j.asignado]||{},pp=ps.find(x=>x.pid===j.asignado),k=pp?.contacto;
-  body=`<div class="post"><b>Asignado a ${esc(p.emp?.nombre)}</b>${pp?.aceptado&&k?`<div class="reveal"><b>Contacto de la empresa</b><br>${esc(k.nombre)}<br>Tel. ${esc(k.tel)}${k.wa?' · WhatsApp '+esc(k.wa):''}<br>${esc(k.correo)}</div>`:'<div class="note">Esperando que la empresa acepte. Al aceptar verás su contacto aquí.</div>'}<div class="note">Tarifa de contratación: $99 (cobro simulado en este MVP).</div></div>`;
+  const p=perfiles[j.asignado]||{},pp=ps.find(x=>x.pid===j.asignado);
+  body=`<div class="post"><b>Asignado a ${esc(p.emp?.nombre)}</b>${pp?.aceptado?ctoBox('Contacto de la empresa',j.asignado):'<div class="note">Esperando que la empresa acepte. Al aceptar verás su contacto aquí.</div>'}<div class="note">Tarifa de contratación: $99 (cobro simulado en este MVP).</div></div>`;
  }else if(j.estado==='abierto'){
   body=ps.length?ps.map(x=>{const p=perfiles[x.pid]||{},st=vers[x.pid]?.estado||'pendiente';return `<div class="post"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(p.emp?.nombre)}</b><span class="pill s-${st}">${ST[st]}</span></div><div class="meta">${x.precio?'Propuesta '+money(x.precio):'Sin precio'}${x.tiempo?' · '+esc(x.tiempo):''}</div>${x.msg?`<p>${esc(x.msg)}</p>`:''}<div class="lock">${LOCK} Contacto visible al asignar</div><button class="b co sm" data-asig="${esc(j.id)}" data-p="${esc(x.pid)}">Asignar trabajo ($99)</button></div>`}).join(''):'<div class="note">Aún no hay propuestas. Aparecerán aquí cuando lleguen.</div>';
   body+=`<button class="x" data-canc="${esc(j.id)}">Cancelar publicación</button>`;
@@ -721,8 +771,8 @@ document.addEventListener('click',async e=>{
  if(d.post){openPost=d.post;renderProv();return}
  if(d.cancelp){openPost='';renderProv();return}
  if(d.send){t.disabled=true;try{await upMap('postulaciones/'+uid,!!posts[uid],d.send,{precio:$('#pPrecio').value,tiempo:$('#pTiempo').value,msg:$('#pMsg').value,fecha:new Date().toISOString()});openPost='';toast('Propuesta enviada')}catch(x){toast('No se pudo enviar');t.disabled=false}return}
- if(d.acc){t.disabled=true;try{await db.doc('postulaciones/'+uid).update({items:{[d.acc]:{aceptado:true,contacto:{nombre:myCon?.nombre||'',tel:myCon?.tel||'',wa:myCon?.wa||'',correo:myCon?.correo||''}}}});toast('Trabajo aceptado')}catch(x){toast('No se pudo aceptar');t.disabled=false}return}
- if(d.asig){t.disabled=true;try{await db.doc('trabajos/'+uid).update({items:{[d.asig]:{estado:'asignado',asignado:d.p,fechaAsig:new Date().toISOString(),contactoCliente:{nombre:me.nombre,tel:myCon?.tel||'',correo:myCon?.correo||'',dom:myCon?.dom||''}}}});toast('Trabajo asignado')}catch(x){toast('No se pudo asignar');t.disabled=false}return}
+ if(d.acc){t.disabled=true;try{await db.doc('postulaciones/'+uid).update({items:{[d.acc]:{aceptado:true}}});toast('Trabajo aceptado')}catch(x){toast('No se pudo aceptar');t.disabled=false}return}
+ if(d.asig){t.disabled=true;try{await db.doc('trabajos/'+uid).update({items:{[d.asig]:{estado:'asignado',asignado:d.p,fechaAsig:new Date().toISOString()}}});toast('Trabajo asignado')}catch(x){toast('No se pudo asignar');t.disabled=false}return}
  if(d.canc){if(d.sure!=='1'){d.sure='1';t.textContent='Confirmar cancelación';return}try{await db.doc('trabajos/'+uid).update({items:{[d.canc]:{estado:'cancelado'}}});toast('Publicación cancelada')}catch(x){toast('No se pudo cancelar')}return}
  if(d.delcat){if(d.sure!=='1'){d.sure='1';t.textContent='Confirmar';return}try{await db.doc('catalogo/'+d.delcat).delete();toast('Categoría eliminada')}catch(x){toast('No se pudo eliminar')}return}
 });
@@ -856,6 +906,7 @@ function renderDet(){
  <div class="summary"><dl><dt>Responsable</dt><dd>${esc(k.nombre)}${k.cargo?' ('+esc(k.cargo)+')':''}</dd><dt>Teléfono</dt><dd>${esc(k.tel)}${k.wa?' · WhatsApp '+esc(k.wa):''}</dd><dt>Correo</dt><dd>${esc(k.correo)}</dd><dt>Domicilio</dt><dd>${esc(k.dom||'—')} ${esc(k.cp||'')}</dd><dt>Web / redes</dt><dd>${esc(k.web||'—')}</dd>
  <dt>Cobertura</dt><dd>${esc((p.cob?.munis||[]).join(', '))}</dd><dt>Atención</dt><dd>${esc((p.cob?.dias||[]).join(' '))} ${esc(p.cob?.horario||'')} · respuesta ${esc(p.cob?.resp||'—')}</dd><dt>Condiciones</dt><dd>Urgencias ${yn(p.cob?.urg)} · Factura ${yn(p.cob?.fact)} · Visita sin costo ${yn(p.cob?.vis)}</dd><dt>Respaldo</dt><dd>Seguro RC ${yn(p.port?.seguro)} · IMSS ${yn(p.port?.imss)}</dd><dt>Plan</dt><dd>${p.plan?.tipo==='anual'?'Anual':'Mensual'}${p.plan?.destacado?' · interesado en destacado/publicidad':''}</dd></dl></div>
  <h3>Servicios</h3><ul>${Object.entries(p.srv||{}).map(([s,x])=>`<li><b>${esc(x.nombre||catName(s))}</b>${x.exp?` · ${esc(x.exp)} años`:''}${x.desde?` · desde ${money(x.desde)} ${esc(x.unidad)}`:''}${x.detalle?`<br><span class="note">${esc(x.detalle)}</span>`:''}</li>`).join('')}</ul>
+ ${(p.prods||[]).length?`<h3>Catálogo de productos</h3><div class="prods">${prodList(p)}</div>`:''}
  ${p.port?.cert?`<h3>Certificaciones</h3><p style="white-space:pre-wrap">${esc(p.port.cert)}</p>`:''}${p.port?.ref?`<h3>Referencias</h3><p style="white-space:pre-wrap">${esc(p.port.ref)}</p>`:''}
  <h3>Portafolio</h3>${(p.port?.fotos||[]).length?`<div class="ph">${p.port.fotos.map(f=>`<figure><img src="${esc(safeUrl(f.url))}" alt=""><figcaption><span class="note">${esc(f.cap||'')}</span></figcaption></figure>`).join('')}</div>`:'<p class="note">Sin fotos.</p>'}
  <h3 style="margin-top:20px">Calificación técnica</h3>
